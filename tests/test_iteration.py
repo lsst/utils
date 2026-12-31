@@ -85,7 +85,7 @@ class IterationTestCase(unittest.TestCase):
 
     def testIsplit(self):
         # Test compatibility with str.split
-        seps = ("\n", " ", "d")
+        seps = ("\n", " ", "d", "cd", "\ncd ", "f\n")
         input_str = "ab\ncd ef\n"
 
         for sep in seps:
@@ -94,6 +94,8 @@ class IterationTestCase(unittest.TestCase):
                 isp = list(isplit(input, sep=test_sep))
                 ssp = input.split(test_sep)
                 self.assertEqual(isp, ssp)
+        with self.assertRaises(ValueError):
+            list(isplit(input_str, sep=""))
 
     def test_empty_list(self):
         """Test that an empty list returns an empty string."""

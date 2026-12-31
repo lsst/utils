@@ -93,7 +93,7 @@ def isplit(string: T, sep: T) -> Iterator[T]:
         The string to split into substrings.
     sep : `str` or `bytes`
         The separator to use to split the string. Must be the same
-        type as ``string``. Must always be given.
+        type as ``string``. Must always be given and can not be empty.
 
     Yields
     ------
@@ -102,6 +102,8 @@ def isplit(string: T, sep: T) -> Iterator[T]:
     """
     if type(string) is not type(sep):
         raise TypeError(f"String and separator types must match ({type(string)} != {type(sep)})")
+    if not sep:
+        raise ValueError("Empty separator")
     begin = 0
     while True:
         end = string.find(sep, begin)
@@ -109,7 +111,7 @@ def isplit(string: T, sep: T) -> Iterator[T]:
             yield string[begin:]
             return
         yield string[begin:end]
-        begin = end + 1
+        begin = end + len(sep)
 
 
 def _extract_numeric_suffix(s: str) -> tuple[str, int | None]:
