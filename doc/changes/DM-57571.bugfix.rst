@@ -1,0 +1,3 @@
+* The version of a local package from ``getEnvironmentPackages`` now shows changes that are staged in git.
+* ``ensure_iterable`` no longer hides exceptions that are raised by the iterator.
+* ``isplit`` now supports separators of more than one character.
