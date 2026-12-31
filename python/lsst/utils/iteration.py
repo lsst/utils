@@ -73,9 +73,12 @@ def ensure_iterable(a: Any) -> Iterable[Any]:
         yield a
         return
     try:
-        yield from a
-    except Exception:
+        iterator = iter(a)
+    except TypeError:
         yield a
+        return
+    # Exceptions of the iterator itself have to reach the caller.
+    yield from iterator
 
 
 T = TypeVar("T", str, bytes)

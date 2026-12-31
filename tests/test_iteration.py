@@ -49,6 +49,18 @@ class IterationTestCase(unittest.TestCase):
             for original, from_iterable in itertools.zip_longest(data, iterator):
                 self.assertEqual(original, from_iterable)
 
+    def testIterableFailure(self):
+        """Test that an exception of an iterator is not hidden."""
+
+        def generate():
+            yield "first"
+            raise RuntimeError("Failure in generator")
+
+        iterator = ensure_iterable(generate())
+        self.assertEqual(next(iterator), "first")
+        with self.assertRaisesRegex(RuntimeError, "Failure in generator"):
+            next(iterator)
+
     def testChunking(self):
         """Chunk iterables."""
         simple = list(range(101))
