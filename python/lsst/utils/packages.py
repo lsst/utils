@@ -406,6 +406,7 @@ def getEnvironmentPackages(include_all: bool = False) -> dict[str, str]:
                 "--work-tree=" + prod.dir,
                 "diff",
                 "--patch",
+                "HEAD",
             ]
             try:
                 rev = subprocess.check_output(revCmd).decode().strip()
