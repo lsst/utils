@@ -20,11 +20,20 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import os
+import shutil
+import subprocess
+import tempfile
 import unittest
+import unittest.mock
 from collections.abc import Mapping
 
 import lsst.utils.packages
 import lsst.utils.tests
+
+try:
+    from eups.Product import Product
+except ImportError:
+    Product = None
 
 TESTDIR = os.path.abspath(os.path.dirname(__file__))
 
@@ -71,6 +80,39 @@ class PackagesTestCase(unittest.TestCase):
         """
         lsst.utils.packages.getEnvironmentPackages()
         lsst.utils.packages.getEnvironmentPackages(include_all=True)
+
+    @unittest.skipIf(shutil.which("git") is None or Product is None, "git and EUPS are needed.")
+    def testLocalPackage(self):
+        """Test that the version of a local package shows changes to it."""
+
+        def git(*args):
+            options = ("-c", "user.name=a", "-c", "user.email=a@b.c", "-c", "commit.gpgsign=false")
+            subprocess.run(["git", *options, *args], cwd=root, check=True, capture_output=True)
+
+        def get_version():
+            lsst.utils.packages.getEnvironmentPackages.cache_clear()
+            return lsst.utils.packages.getEnvironmentPackages()["mypackage"]
+
+        self.addCleanup(lsst.utils.packages.getEnvironmentPackages.cache_clear)
+        with tempfile.TemporaryDirectory() as root:
+            filename = os.path.join(root, "code.py")
+            product = Product("mypackage", Product.LocalVersionPrefix + root, "flavor", root)
+            eups = unittest.mock.Mock()
+            eups.findProducts.return_value = [product]
+            with unittest.mock.patch("lsst.utils.packages._eups", eups):
+                git("init")
+                with open(filename, "w") as fd:
+                    fd.write("a = 1\n")
+                git("add", "code.py")
+                git("commit", "-m", "first")
+                clean = get_version()
+                self.assertNotIn("+", clean)
+                with open(filename, "w") as fd:
+                    fd.write("a = 2\n")
+                changed = get_version()
+                self.assertTrue(changed.startswith(clean + "+"), changed)
+                git("add", "code.py")
+                self.assertEqual(get_version(), changed)
 
     def testConda(self):
         """Test getting versions from conda environment.
